@@ -56,7 +56,8 @@ class ApartmentSpider(scrapy.Spider):
                 continue
             self.queued.add(card.ad_id)
             stats.inc_value("stanscrape/ads_opened")
-            yield scrapy.Request(card.url, callback=self.parse_ad, meta={"card": card})
+            yield scrapy.Request(card.url, callback=self.parse_ad,
+                                 meta={"card": card, "page": m["page"], "pass": m["pass"]})
 
         streak = 0 if unseen else m["streak"] + 1
         if not self.full and streak >= self.stop_after_seen_pages:
@@ -96,6 +97,7 @@ class ApartmentSpider(scrapy.Spider):
             yield from self._retry(response, "ad challenge")
             return
         raw = self.adapter.parse_ad(response)
+        raw.page, raw.search_pass = response.meta.get("page"), response.meta.get("pass")
         ev = evaluate(raw, self.cfg)
         self.crawler.stats.inc_value(f"stanscrape/verdict/{ev.verdict}")
         yield {"raw": raw, "ev": ev}

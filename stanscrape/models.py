@@ -34,6 +34,8 @@ class RawAd:
     location_slug: str | None = None  # e.g. "kisela-voda"
     address: str | None = None
     published: str | None = None
+    page: int | None = None  # search-results page number the ad was found on
+    search_pass: str | None = None  # "filtered" or "safety_net"
 
     def to_dict(self) -> dict:
         return asdict(self)

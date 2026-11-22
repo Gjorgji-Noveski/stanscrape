@@ -17,8 +17,12 @@ class SeenStore:
         self.conn.execute(
             """CREATE TABLE IF NOT EXISTS ads (
                 site TEXT, ad_id TEXT, url TEXT, verdict TEXT, first_seen TEXT,
-                raw_json TEXT, screenshot TEXT, PRIMARY KEY (site, ad_id))"""
+                raw_json TEXT, screenshot TEXT, page INTEGER, search_pass TEXT, PRIMARY KEY (site, ad_id))"""
         )
+        cols = {r[1] for r in self.conn.execute("PRAGMA table_info(ads)")}
+        for col, typ in (("page", "INTEGER"), ("search_pass", "TEXT")):  # migrate older databases
+            if col not in cols:
+                self.conn.execute(f"ALTER TABLE ads ADD COLUMN {col} {typ}")
         self.conn.commit()
 
     def seen_ids(self, site: str) -> set[str]:
@@ -26,12 +30,13 @@ class SeenStore:
 
     def add(self, ad: RawAd, verdict: str, screenshot: str | None = None) -> None:
         self.conn.execute(
-            """INSERT INTO ads (site, ad_id, url, verdict, first_seen, raw_json, screenshot)
-               VALUES (?,?,?,?,?,?,?)
+            """INSERT INTO ads (site, ad_id, url, verdict, first_seen, raw_json, screenshot, page, search_pass)
+               VALUES (?,?,?,?,?,?,?,?,?)
                ON CONFLICT(site, ad_id) DO UPDATE SET verdict=excluded.verdict,
-                 raw_json=excluded.raw_json, screenshot=COALESCE(excluded.screenshot, ads.screenshot)""",
+                 raw_json=excluded.raw_json, screenshot=COALESCE(excluded.screenshot, ads.screenshot),
+                 page=excluded.page, search_pass=excluded.search_pass""",
             (ad.site, ad.ad_id, ad.url, verdict, datetime.now().isoformat(timespec="seconds"),
-             json.dumps(ad.to_dict(), ensure_ascii=False), screenshot),
+             json.dumps(ad.to_dict(), ensure_ascii=False), screenshot, ad.page, ad.search_pass),
         )
         self.conn.commit()
 

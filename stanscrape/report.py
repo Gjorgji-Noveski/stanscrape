@@ -32,18 +32,25 @@ def _per_m2(r: ResultRow) -> str:
     return f"{p.per_m2:,.0f}" if p and p.per_m2 else "?"
 
 
+def _found(r: ResultRow) -> str:
+    """Where the ad was found: 'filtered p3' = page 3 of the price-filtered search."""
+    if r.raw.page is None:
+        return "?"
+    return f"{r.raw.search_pass or 'search'} p{r.raw.page}"
+
+
 def _snippet(text: str, n: int = 350) -> str:
     t = " ".join(text.split())
     return t if len(t) <= n else t[:n].rsplit(" ", 1)[0] + " …"
 
 
 def _table(rows: list[ResultRow], run_dir: Path, with_reason: bool) -> list[str]:
-    head = "| # | Ad | Price | m² | €/m² | Location | Published |" + (" Why |" if with_reason else "")
-    sep = "|---|---|---|---|---|---|---|" + ("---|" if with_reason else "")
+    head = "| # | Ad | Price | m² | €/m² | Location | Published | Found on |" + (" Why |" if with_reason else "")
+    sep = "|---|---|---|---|---|---|---|---|" + ("---|" if with_reason else "")
     out = [head, sep]
     for i, r in enumerate(rows, 1):
         line = (f"| {i} | [{_md(r.raw.title)}]({r.raw.url}) | {_price(r)} | {_area(r)} | {_per_m2(r)} "
-                f"| {_md(r.raw.location)} | {_md(r.raw.published)} |")
+                f"| {_md(r.raw.location)} | {_md(r.raw.published)} | {_found(r)} |")
         if with_reason:
             line += f" {_md('; '.join(r.ev.reasons))} |"
         out.append(line)
@@ -55,6 +62,7 @@ def _details(rows: list[ResultRow], run_dir: Path) -> list[str]:
     for i, r in enumerate(rows, 1):
         out += [f"### {i}. {r.raw.title}", ""]
         out.append(f"- **Link:** {r.raw.url}")
+        out.append(f"- **Found on:** {_found(r)}")
         out.append(f"- **Price:** {_price(r)} · **Area:** {_area(r)} m² · **€/m²:** {_per_m2(r)}")
         out.append(f"- **Location:** {r.raw.location or '?'}" + (f" · **Address:** {r.raw.address}" if r.raw.address else ""))
         extra = {k: v for k, v in r.raw.tags.items() if k not in ("Локација", "Адреса", "Површина", "Вид на оглас")}
