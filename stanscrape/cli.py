@@ -28,6 +28,9 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--full", action="store_true", help="ignore the seen-store and re-open every candidate ad")
     ap.add_argument("--all-matches", action="store_true",
                     help="also list ads from earlier runs that match the current criteria")
+    ap.add_argument("--reject", nargs=2, metavar=("AD_ID", "REASON"),
+                    help="mark an already-seen ad as personally rejected, with your reason, then exit")
+    ap.add_argument("--unreject", metavar="AD_ID", help="clear a personal rejection, then exit")
     ap.add_argument("--log-level", default="INFO")
     args = ap.parse_args(argv)
 
@@ -35,6 +38,14 @@ def main(argv: list[str] | None = None) -> None:
         "min_area": args.min_area, "max_area": args.max_area,
         "min_price": args.min_price, "max_price": args.max_price,
     })
+
+    if args.reject or args.unreject:
+        store = SeenStore(cfg.data_dir / "seen.sqlite")
+        ad_id, reason = args.reject if args.reject else (args.unreject, None)
+        n = store.set_personal_reject(ad_id, reason)
+        store.close()
+        raise SystemExit(f"Ad {ad_id}: " + (("personal rejection " + ("saved." if reason else "cleared.")) if n
+                                            else "not found in the database (it must have been opened in a run)."))
 
     sites = args.site or [n for n, sc in cfg.sites.items() if (sc or {}).get("enabled", True)]
     unknown = [s for s in sites if s not in SITES]
@@ -62,8 +73,15 @@ def main(argv: list[str] | None = None) -> None:
             for s in sites for raw, shot, first in store.all_ads(s)
             if raw.ad_id in previously_seen[s] and (s, raw.ad_id) not in this_run
         ]
+    rejected = store.personal_rejects()
+    hidden = [r for r in results.rows if (r.raw.site, r.raw.ad_id) in rejected]
+    results.rows = [r for r in results.rows if (r.raw.site, r.raw.ad_id) not in rejected]
+    if previous:
+        previous = [r for r in previous if (r.raw.site, r.raw.ad_id) not in rejected]
     path = write_report(run_dir, results.rows, cfg, results.stats, previous)
     store.close()
+    if hidden:
+        print(f"{len(hidden)} re-opened ad(s) hidden because you rejected them personally.")
     print(f"\nShortlist written to: {path}")
 
 

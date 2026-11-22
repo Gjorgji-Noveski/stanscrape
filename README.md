@@ -17,6 +17,11 @@ Output: `output/<timestamp>/shortlist.md`.
 Flags: `--full` (ignore ads seen in earlier runs), `--all-matches` (also list earlier matches that fit the
 current criteria), `--site pazar3`, `--config path.yaml`.
 
+Personal rejections: `uv run stanscrape --reject 9166796 "too noisy, main road"` stores your reason in the
+`personal_reject_reason` column of `data/seen.sqlite` (`--unreject 9166796` clears it). Rejected ads are left out of
+the shortlist, including with `--full` and `--all-matches`. The reason survives re-runs. You can also edit the
+column directly in any SQLite tool.
+
 Exclusions (municipalities, words such as `ченто`) and other settings live in `config.yaml`.
 
 ## How it works
