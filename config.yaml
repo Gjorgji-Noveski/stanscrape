@@ -1,0 +1,45 @@
+# stanscrape configuration. CLI flags --min-area/--max-area/--min-price/--max-price override `criteria`.
+
+criteria:
+  min_area: 50        # m²
+  max_area: 70
+  min_price: 70000    # EUR
+  max_price: 140000
+
+# Site municipality slugs. Ads filed under these are skipped without being opened.
+# pazar3 slugs: skopje-opstina, centar, karpos, aerodrom, kisela-voda, cair,
+#               gorce-petrov, gazi-baba, butel, ilinden
+exclude_municipalities: [cair, butel, gazi-baba]
+
+# If any of these appear in an ad's own title / description / address / location, the ad is dropped.
+# Cyrillic or Latin both work ("ченто" also matches "Chento", "Čento"); matching is by word start,
+# so "чаир" also matches "чаирска".
+exclude_words:
+  - ченто
+  - чаир
+  - бутел
+  - гази баба
+  - halkidiki
+
+# Words in an ad TITLE that mark it as a rental / short stay listed under "for sale".
+reject_words: [se izdava, izdavam, iznajmuva, kratok prestoj, pod kirija, for rent, nokjevanje]
+
+# A price in this range (EUR) is treated as a price per m² (common for new buildings).
+per_m2_band: [500, 6000]
+mkd_per_eur: 61.5
+
+include_unknown: true   # list ads where area/price could not be read, under "Needs a look"
+screenshots: true       # full-page PNG for each match (uses headless Chromium)
+download_delay: 3.0     # seconds between requests (minimum 2)
+
+output_dir: output
+data_dir: data
+
+sites:
+  pazar3:
+    enabled: true
+    start_url: https://www.pazar3.mk/oglasi/zivealista/stanovi/prodazba/skopje
+    price_margin: 0.10          # widen the site's price filter by 10% on both sides
+    max_pages: 1             # filtered pass: null = all result pages
+    safety_net_pages: 2       # unfiltered pass: newest N pages, catches 1 €/no-price/€-per-m² ads
+    stop_after_seen_pages: 3    # incremental: stop a pass after N pages with nothing new
