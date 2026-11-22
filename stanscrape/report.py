@@ -62,9 +62,6 @@ def _details(rows: list[ResultRow], run_dir: Path) -> list[str]:
             out.append("- " + " · ".join(f"**{k}:** {v}" for k, v in extra.items()))
         if r.ev.reasons:
             out.append(f"- **Check:** {'; '.join(r.ev.reasons)}")
-        if r.screenshot:
-            rel = os.path.relpath(r.screenshot, run_dir)
-            out.append(f"- **Screenshot:** [{rel}]({rel})")
         out += ["", f"> {_snippet(r.raw.description)}", ""]
     return out
 

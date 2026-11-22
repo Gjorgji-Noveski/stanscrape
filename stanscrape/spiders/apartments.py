@@ -6,10 +6,9 @@ from pathlib import Path
 
 import scrapy
 from scrapy.downloadermiddlewares.retry import get_retry_request
-from scrapy_playwright.page import PageMethod
 
 from ..config import Config
-from ..criteria import MATCH, evaluate, text_excluded
+from ..criteria import evaluate, text_excluded
 from ..extract import extract_area
 from ..models import ListingCard
 from ..results import Results
@@ -99,30 +98,7 @@ class ApartmentSpider(scrapy.Spider):
         raw = self.adapter.parse_ad(response)
         ev = evaluate(raw, self.cfg)
         self.crawler.stats.inc_value(f"stanscrape/verdict/{ev.verdict}")
-        if ev.verdict == MATCH and self.cfg.screenshots:
-            path = self.run_dir / "screenshots" / f"{raw.site}_{raw.ad_id}.png"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            methods = [PageMethod("wait_for_selector", self.adapter.ad_ready_selector, timeout=30_000)]
-            if js := self.adapter.screenshot_cleanup_js():
-                methods.append(PageMethod("evaluate", js))
-            methods += [PageMethod("wait_for_timeout", 1500),
-                        PageMethod("screenshot", path=str(path), full_page=True)]
-            yield scrapy.Request(
-                raw.url, callback=self.after_screenshot, errback=self.screenshot_failed, dont_filter=True,
-                meta={"playwright": True, "playwright_page_methods": methods, "raw": raw, "ev": ev, "shot": path},
-            )
-        else:
-            yield {"raw": raw, "ev": ev, "screenshot": None}
-
-    def after_screenshot(self, response):
-        m = response.meta
-        shot = m["shot"] if Path(m["shot"]).exists() else None
-        yield {"raw": m["raw"], "ev": m["ev"], "screenshot": shot}
-
-    def screenshot_failed(self, failure):
-        m = failure.request.meta
-        self.logger.warning("Screenshot failed for %s: %s", m["raw"].url, failure.value)
-        yield {"raw": m["raw"], "ev": m["ev"], "screenshot": None}
+        yield {"raw": raw, "ev": ev}
 
     def _retry(self, response, reason):
         req = get_retry_request(response.request, spider=self, reason=reason, max_retry_times=5)

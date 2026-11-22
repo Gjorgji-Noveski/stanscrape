@@ -1,7 +1,6 @@
 # stanscrape
 
-Scrapes apartment-for-sale ads (pazar3.mk for now) and writes a Markdown shortlist, plus a full-page
-screenshot of every ad that fits your area and price range.
+Scrapes apartment-for-sale ads (pazar3.mk for now) and writes a Markdown shortlist.
 
 ## Setup
 ```bash
@@ -13,10 +12,10 @@ uv run playwright install chromium
 ```bash
 uv run stanscrape --min-area 45 --max-area 80 --min-price 60000 --max-price 130000
 ```
-Output: `output/<timestamp>/shortlist.md` and `output/<timestamp>/screenshots/*.png`.
+Output: `output/<timestamp>/shortlist.md`.
 
 Flags: `--full` (ignore ads seen in earlier runs), `--all-matches` (also list earlier matches that fit the
-current criteria), `--no-screenshots`, `--site pazar3`, `--config path.yaml`.
+current criteria), `--site pazar3`, `--config path.yaml`.
 
 Exclusions (municipalities, words such as `ченто`) and other settings live in `config.yaml`.
 

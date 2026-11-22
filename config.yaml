@@ -29,7 +29,6 @@ per_m2_band: [500, 6000]
 mkd_per_eur: 61.5
 
 include_unknown: true   # list ads where area/price could not be read, under "Needs a look"
-screenshots: true       # full-page PNG for each match (uses headless Chromium)
 download_delay: 3.0     # seconds between requests (minimum 2)
 
 output_dir: output

@@ -28,7 +28,6 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--full", action="store_true", help="ignore the seen-store and re-open every candidate ad")
     ap.add_argument("--all-matches", action="store_true",
                     help="also list ads from earlier runs that match the current criteria")
-    ap.add_argument("--no-screenshots", action="store_true")
     ap.add_argument("--log-level", default="INFO")
     args = ap.parse_args(argv)
 
@@ -36,8 +35,6 @@ def main(argv: list[str] | None = None) -> None:
         "min_area": args.min_area, "max_area": args.max_area,
         "min_price": args.min_price, "max_price": args.max_price,
     })
-    if args.no_screenshots:
-        cfg.screenshots = False
 
     sites = args.site or [n for n, sc in cfg.sites.items() if (sc or {}).get("enabled", True)]
     unknown = [s for s in sites if s not in SITES]
@@ -61,7 +58,7 @@ def main(argv: list[str] | None = None) -> None:
     if args.all_matches:
         this_run = {(r.raw.site, r.raw.ad_id) for r in results.rows}
         previous = [
-            ResultRow(raw, evaluate(raw, cfg), None, new=False, first_seen=first)
+            ResultRow(raw, evaluate(raw, cfg), new=False, first_seen=first)
             for s in sites for raw, shot, first in store.all_ads(s)
             if raw.ad_id in previously_seen[s] and (s, raw.ad_id) not in this_run
         ]

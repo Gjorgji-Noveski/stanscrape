@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from pathlib import Path
 
 from .criteria import Evaluation
 from .models import RawAd
@@ -13,7 +12,6 @@ from .models import RawAd
 class ResultRow:
     raw: RawAd
     ev: Evaluation
-    screenshot: Path | None
     new: bool = True
     first_seen: str | None = None
 
@@ -36,8 +34,8 @@ class CollectPipeline:
 
     def process_item(self, item):
         spider = self.crawler.spider
-        spider.store.add(item["raw"], item["ev"].verdict, str(item["screenshot"]) if item["screenshot"] else None)
-        spider.results.rows.append(ResultRow(item["raw"], item["ev"], item["screenshot"]))
+        spider.store.add(item["raw"], item["ev"].verdict)
+        spider.results.rows.append(ResultRow(item["raw"], item["ev"]))
         return item
 
     def close_spider(self):

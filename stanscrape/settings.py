@@ -7,7 +7,7 @@ BROWSER_UA = (
 
 
 def abort_third_party(request) -> bool:
-    """Screenshots: load only the site itself (and its image CDN), not ads/trackers/fonts."""
+    """Load only the site itself (and its image CDN), not ads/trackers/fonts."""
     from urllib.parse import urlparse
 
     host = urlparse(request.url).hostname or ""
@@ -16,7 +16,7 @@ def abort_third_party(request) -> bool:
     return not any(host == d or host.endswith("." + d) for d in FIRST_PARTY_DOMAINS)
 
 
-# Domains a screenshot may load from. Add a site's domains here when adding an adapter.
+# Domains the browser may load from. Add a site's domains here when adding an adapter.
 FIRST_PARTY_DOMAINS = ("pazar3.mk",)
 
 

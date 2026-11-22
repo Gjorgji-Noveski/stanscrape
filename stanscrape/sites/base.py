@@ -13,8 +13,6 @@ from ..models import ListingCard, RawAd
 
 class SiteAdapter(ABC):
     name: str = ""
-    # CSS selector that exists on a real (non-challenge) ad page; used for screenshots.
-    ad_ready_selector: str = "body"
 
     def __init__(self, site_cfg: dict[str, Any]):
         self.cfg = site_cfg
@@ -38,7 +36,3 @@ class SiteAdapter(ABC):
     def is_challenge(self, response: Response) -> bool:
         """True when the site served an anti-bot / loading page instead of content."""
         return response.status in (429, 503)
-
-    def screenshot_cleanup_js(self) -> str | None:
-        """Optional JS run before the screenshot (e.g. hide cookie banners)."""
-        return None

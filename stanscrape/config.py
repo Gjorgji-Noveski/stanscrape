@@ -27,7 +27,6 @@ class Config:
     include_unknown: bool = True
     mkd_per_eur: float = 61.5
     download_delay: float = 2.0
-    screenshots: bool = True
     output_dir: Path = Path("output")
     data_dir: Path = Path("data")
     sites: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -59,7 +58,6 @@ def load_config(path: str | Path, overrides: dict[str, Any] | None = None) -> Co
         include_unknown=bool(raw.get("include_unknown", True)),
         mkd_per_eur=float(raw.get("mkd_per_eur", 61.5)),
         download_delay=max(2.0, float(raw.get("download_delay", 2.0))),
-        screenshots=bool(raw.get("screenshots", True)),
         output_dir=(base / raw.get("output_dir", "output")).resolve(),
         data_dir=(base / raw.get("data_dir", "data")).resolve(),
         sites=raw.get("sites") or {},

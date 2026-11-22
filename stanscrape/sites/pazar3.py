@@ -39,7 +39,6 @@ def _municipality_from_ad_path(path: str) -> str | None:
 
 class Pazar3Adapter(SiteAdapter):
     name = "pazar3"
-    ad_ready_selector = "div.description-area"
 
     def search_passes(self, criteria: Criteria):
         start = self.cfg.get("start_url", DEFAULT_START)
@@ -121,12 +120,3 @@ class Pazar3Adapter(SiteAdapter):
             "h1.ci-text-base, div.row-listing"
         )
 
-    def screenshot_cleanup_js(self) -> str:
-        # Hide sticky headers, cookie/app banners and modals so the full-page shot is clean.
-        return """() => {
-            for (const sel of ['.modal', '.modal-backdrop', '#onetrust-banner-sdk', '.fc-consent-root',
-                               '.cookie', '[id*="cookie"]', '.app-banner', '.smartbanner']) {
-                document.querySelectorAll(sel).forEach(e => e.style.display = 'none');
-            }
-            document.querySelectorAll('img.lazyload[data-src]').forEach(i => { i.src = i.dataset.src; });
-        }"""

@@ -173,7 +173,7 @@ def test_listing_parse():
     assert ADAPTER.has_next_page(r, 1)
 
 
-def test_screenshot_blocks_third_party():
+def test_blocks_third_party():
     from types import SimpleNamespace as R
 
     from stanscrape.settings import abort_third_party
