@@ -39,11 +39,6 @@ def _found(r: ResultRow) -> str:
     return f"{r.raw.search_pass or 'search'} p{r.raw.page}"
 
 
-def _snippet(text: str, n: int = 350) -> str:
-    t = " ".join(text.split())
-    return t if len(t) <= n else t[:n].rsplit(" ", 1)[0] + " …"
-
-
 def _table(rows: list[ResultRow], run_dir: Path, with_reason: bool) -> list[str]:
     head = "| # | Ad | Price | m² | €/m² | Location | Published | Found on |" + (" Why |" if with_reason else "")
     sep = "|---|---|---|---|---|---|---|---|" + ("---|" if with_reason else "")
@@ -70,7 +65,7 @@ def _details(rows: list[ResultRow], run_dir: Path) -> list[str]:
             out.append("- " + " · ".join(f"**{k}:** {v}" for k, v in extra.items()))
         if r.ev.reasons:
             out.append(f"- **Check:** {'; '.join(r.ev.reasons)}")
-        out += ["", f"> {_snippet(r.raw.description)}", ""]
+        out.append("")
     return out
 
 
