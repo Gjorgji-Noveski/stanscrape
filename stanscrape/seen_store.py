@@ -23,6 +23,30 @@ class SeenStore:
         for col, typ in (("page", "INTEGER"), ("search_pass", "TEXT"), ("personal_reject_reason", "TEXT")):  # migrate older databases
             if col not in cols:
                 self.conn.execute(f"ALTER TABLE ads ADD COLUMN {col} {typ}")
+        self.conn.execute(
+            """CREATE TABLE IF NOT EXISTS site_runs (
+                run_id TEXT, site TEXT, finished_at TEXT, status TEXT, reason TEXT,
+                pages_scanned INTEGER, ads_opened INTEGER, failed_requests INTEGER,
+                PRIMARY KEY (run_id, site))"""
+        )
+        self.conn.execute(
+            """CREATE TABLE IF NOT EXISTS failures (
+                run_id TEXT, site TEXT, url TEXT, kind TEXT, reason TEXT, at TEXT)"""
+        )
+        self.conn.commit()
+
+    def add_failure(self, run_id: str, site: str, url: str, kind: str, reason: str) -> None:
+        """A request that was given up on (kind: 'listing' or 'ad')."""
+        self.conn.execute("INSERT INTO failures VALUES (?,?,?,?,?,?)",
+                          (run_id, site, url, kind, reason, datetime.now().isoformat(timespec="seconds")))
+        self.conn.commit()
+
+    def add_site_run(self, run_id: str, site: str, status: str, reason: str | None,
+                     pages: int, opened: int, failed: int) -> None:
+        """One row per site per run. status: 'ok' | 'partial' (some requests failed) | 'failed' (nothing scraped)."""
+        self.conn.execute("INSERT OR REPLACE INTO site_runs VALUES (?,?,?,?,?,?,?,?)",
+                          (run_id, site, datetime.now().isoformat(timespec="seconds"), status, reason,
+                           pages, opened, failed))
         self.conn.commit()
 
     def seen_ids(self, site: str) -> set[str]:

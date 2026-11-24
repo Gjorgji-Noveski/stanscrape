@@ -79,7 +79,11 @@ def main(argv: list[str] | None = None) -> None:
     if previous:
         previous = [r for r in previous if (r.raw.site, r.raw.ad_id) not in rejected]
     path = write_report(run_dir, results.rows, cfg, results.stats, previous)
+    bad = store.conn.execute(
+        "SELECT site, status, reason FROM site_runs WHERE run_id=? AND status!='ok'", (run_dir.name,)).fetchall()
     store.close()
+    for site, status, reason in bad:
+        print(f"WARNING: {site} {status}: {reason}")
     if hidden:
         print(f"{len(hidden)} re-opened ad(s) hidden because you rejected them personally.")
     print(f"\nShortlist written to: {path}")

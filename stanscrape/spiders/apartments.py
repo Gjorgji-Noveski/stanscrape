@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import scrapy
+from scrapy.spidermiddlewares.httperror import HttpError
 from scrapy.downloadermiddlewares.retry import get_retry_request
 
 from ..config import Config
@@ -26,13 +27,14 @@ class ApartmentSpider(scrapy.Spider):
         self.run_dir, self.full = run_dir, full
         self.seen = set() if full else store.seen_ids(adapter.name)
         self.queued: set[str] = set()
+        self.failures: list[str] = []  # reasons of requests given up on in this run
         self.stop_after_seen_pages = int(adapter.cfg.get("stop_after_seen_pages", 3))
 
     # ------------------------------------------------------------ listing ----
     async def start(self):
         for pass_name, first_url, max_pages in self.adapter.search_passes(self.cfg.criteria):
             yield scrapy.Request(
-                first_url, callback=self.parse_listing, priority=-10,
+                first_url, callback=self.parse_listing, errback=self.request_failed, priority=-10,
                 meta={"pass": pass_name, "first": first_url, "page": 1, "max_pages": max_pages, "streak": 0},
             )
 
@@ -56,7 +58,7 @@ class ApartmentSpider(scrapy.Spider):
                 continue
             self.queued.add(card.ad_id)
             stats.inc_value("stanscrape/ads_opened")
-            yield scrapy.Request(card.url, callback=self.parse_ad,
+            yield scrapy.Request(card.url, callback=self.parse_ad, errback=self.request_failed,
                                  meta={"card": card, "page": m["page"], "pass": m["pass"]})
 
         streak = 0 if unseen else m["streak"] + 1
@@ -66,7 +68,8 @@ class ApartmentSpider(scrapy.Spider):
         page, max_pages = m["page"], m["max_pages"]
         if self.adapter.has_next_page(response, page) and (max_pages is None or page < int(max_pages)):
             yield scrapy.Request(
-                self.adapter.page_url(m["first"], page + 1), callback=self.parse_listing, priority=-10,
+                self.adapter.page_url(m["first"], page + 1), callback=self.parse_listing,
+                errback=self.request_failed, priority=-10,
                 meta={**{k: m[k] for k in ("pass", "first", "max_pages")}, "page": page + 1, "streak": streak},
             )
 
@@ -108,3 +111,18 @@ class ApartmentSpider(scrapy.Spider):
             yield req
         else:
             self.logger.error("Gave up on %s (%s)", response.url, reason)
+            self._record_failure(response.request, f"{reason}: gave up after 5 retries (HTTP {response.status})")
+
+    def request_failed(self, failure):
+        """Errback: network errors, timeouts, non-retryable HTTP errors (403, 404, ...)."""
+        if failure.check(HttpError):
+            reason = f"HTTP {failure.value.response.status}"
+        else:
+            reason = f"{failure.type.__name__}: {failure.getErrorMessage()}"[:300]
+        self.logger.error("Request failed %s (%s)", failure.request.url, reason)
+        self._record_failure(failure.request, reason)
+
+    def _record_failure(self, request, reason: str) -> None:
+        kind = "ad" if request.callback == self.parse_ad else "listing"
+        self.failures.append(f"{kind} {request.url}: {reason}")
+        self.store.add_failure(self.run_dir.name, self.adapter.name, request.url, kind, reason)

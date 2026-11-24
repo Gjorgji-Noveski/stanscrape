@@ -40,4 +40,15 @@ class CollectPipeline:
 
     def close_spider(self):
         spider = self.crawler.spider
-        spider.results.stats[spider.adapter.name] = dict(spider.crawler.stats.get_stats())
+        stats = dict(spider.crawler.stats.get_stats())
+        spider.results.stats[spider.adapter.name] = stats
+        pages = sum(v for k, v in stats.items() if k.startswith("stanscrape/") and k.endswith("/pages"))
+        failed = len(spider.failures)
+        if pages == 0:
+            status, reason = "failed", spider.failures[0] if failed else "no search-result page could be loaded"
+        elif failed:
+            status, reason = "partial", f"{failed} request(s) failed; first: {spider.failures[0]}"
+        else:
+            status, reason = "ok", None
+        spider.store.add_site_run(spider.run_dir.name, spider.adapter.name, status, reason,
+                                  pages, stats.get("stanscrape/ads_opened", 0), failed)
