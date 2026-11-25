@@ -52,23 +52,6 @@ def _table(rows: list[ResultRow], run_dir: Path, with_reason: bool) -> list[str]
     return out
 
 
-def _details(rows: list[ResultRow], run_dir: Path) -> list[str]:
-    out = []
-    for i, r in enumerate(rows, 1):
-        out += [f"### {i}. {r.raw.title}", ""]
-        out.append(f"- **Link:** {r.raw.url}")
-        out.append(f"- **Found on:** {_found(r)}")
-        out.append(f"- **Price:** {_price(r)} · **Area:** {_area(r)} m² · **€/m²:** {_per_m2(r)}")
-        out.append(f"- **Location:** {r.raw.location or '?'}" + (f" · **Address:** {r.raw.address}" if r.raw.address else ""))
-        extra = {k: v for k, v in r.raw.tags.items() if k not in ("Локација", "Адреса", "Површина", "Вид на оглас")}
-        if extra:
-            out.append("- " + " · ".join(f"**{k}:** {v}" for k, v in extra.items()))
-        if r.ev.reasons:
-            out.append(f"- **Check:** {'; '.join(r.ev.reasons)}")
-        out.append("")
-    return out
-
-
 def write_report(run_dir: Path, rows: list[ResultRow], cfg: Config, stats: dict[str, dict],
                  previous: list[ResultRow] | None = None) -> Path:
     c = cfg.criteria
@@ -95,7 +78,7 @@ def write_report(run_dir: Path, rows: list[ResultRow], cfg: Config, stats: dict[
     lines.append("")
 
     lines += ["## Matches", ""]
-    lines += (_table(matches, run_dir, False) + [""] + _details(matches, run_dir)) if matches else ["_No new matches._", ""]
+    lines += (_table(matches, run_dir, False) + [""]) if matches else ["_No new matches._", ""]
 
     if cfg.include_unknown:
         lines += ["## Needs a look", "",
